@@ -48,8 +48,36 @@ comparison from a chosen seed and size runs with:
 
 ```sh
 OHML_STAGED_SEED=1 OHML_STAGED_N=3000 \
-  dune exec test/probabilistic/run.exe -- test "Staged program generator" 3
+  dune exec test/probabilistic/run.exe -- test "Staged program generator" 3 -v
 ```
+
+The test fails, printing the program, if the engines disagree on one. With
+`-v` it also prints how the programs ended, on both engines alike: with a
+value, or with a run-time error of which kind.
+
+The paper reports this comparison for seeds 1 to 20 with 3,000 programs each,
+60,000 programs in all. The following runs them and adds up the counts; it
+takes about half a minute after the build.
+
+```sh
+for s in $(seq 1 20); do
+  OHML_STAGED_SEED=$s OHML_STAGED_N=3000 \
+    dune exec test/probabilistic/run.exe -- test "Staged program generator" 3 -v \
+    || echo "seed $s: FAILED" >&2
+done | sed -n 's/^Outcomes.*engines: //p' | tr ',' '\n' |
+  awk '{ n = $1; $1 = ""; total[$0] += n } END { for (k in total) print total[k] k }'
+```
+
+It prints the totals, in some order:
+
+```
+35537 values
+16519 err(division by zero)
+4345 err(invalid gate arguments)
+3599 err(array index out of range)
+```
+
+The three kinds of run-time error add up to 24,463.
 
 ## Run
 
