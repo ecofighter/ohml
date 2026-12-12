@@ -69,6 +69,13 @@ in the paper's order, `search_region_prelude` is the original form of
 are programs that break one typing rule each, named in the comment at the top
 of the file.
 
+## Proofs
+
+[`PROOFS.md`](PROOFS.md) holds drafts of hand-written proofs of the four
+properties (P1-P4) that the paper states of the calculus. They have been
+neither mechanically verified nor peer-reviewed, and they say nothing about
+this implementation.
+
 ## License
 
 MIT

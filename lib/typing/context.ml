@@ -252,16 +252,31 @@ let elab_annot ctx ty =
 
 let elab_annot_opt ctx = Option.map ~f:(elab_annot ctx)
 
-let rec check_pattern ctx pat ty =
+let rec bind_pattern ctx pat ty =
   match (pat, ty) with
   | Syntax.Core.PatVar x, t -> extend_ctx ctx x t
   | Syntax.Core.PatWildcard, _ -> ctx
   | Syntax.Core.PatTuple [], Ty.TTuple [] -> ctx
   | Syntax.Core.PatTuple pats, Ty.TTuple tys
     when List.length pats = List.length tys ->
-      List.fold2_exn pats tys ~init:ctx ~f:(fun ctx p t ->
-          check_pattern ctx p t)
+      List.fold2_exn pats tys ~init:ctx ~f:(fun ctx p t -> bind_pattern ctx p t)
   | Syntax.Core.PatTuple _, Ty.TTuple _ ->
       raise (Err.Type_error (Err.Message "Pattern arity mismatch"))
   | Syntax.Core.PatTuple _, _ ->
       raise (Err.Type_error (Err.Message "Tuple pattern requires tuple type"))
+
+(* A later binding of a name would silently hide an earlier one of the same
+   pattern, so the calculus takes the variables of one pattern to be distinct;
+   this is checked before the type so that the answer does not depend on it. *)
+let check_pattern ctx pat ty =
+  (match
+     List.find_a_dup ~compare:String.compare (Syntax.Core.pattern_var_list pat)
+   with
+  | Some name ->
+      raise
+        (Err.Type_error
+           (Err.Message
+              (Printf.sprintf "Variable %s is bound more than once in a pattern"
+                 name)))
+  | None -> ());
+  bind_pattern ctx pat ty

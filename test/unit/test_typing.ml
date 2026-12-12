@@ -286,6 +286,60 @@ let tuple_error_tests =
           (should_type_error "let (a, b, c) = (1, 2) in a"));
   ]
 
+(** {1 Duplicate Pattern Variable Tests} *)
+
+let duplicate_in_pattern name =
+  Printf.sprintf "Variable %s is bound more than once in a pattern" name
+
+let rejects_source_exactly expected src =
+  match parse_and_elaborate src with
+  | _ -> Alcotest.fail "expected a type error, but the program was accepted"
+  | exception Ohml.Typing.Error.Type_error e ->
+      Alcotest.(check string)
+        "type error" expected
+        (Ohml.Typing.Error.to_string e)
+
+let accepts src () = ignore (parse_and_elaborate src)
+
+let duplicate_pattern_tests =
+  [
+    Alcotest.test_case "let with a repeated variable" `Quick (fun () ->
+        rejects_source_exactly (duplicate_in_pattern "x")
+          "let (x, x) = (1, true) in x");
+    Alcotest.test_case "let with a repeated variable of one type" `Quick
+      (fun () ->
+        rejects_source_exactly (duplicate_in_pattern "x")
+          "let (x, x) = (1, 2) in x");
+    Alcotest.test_case "repetition across nesting levels" `Quick (fun () ->
+        rejects_source_exactly (duplicate_in_pattern "x")
+          "let (x, (y, x)) = (1, (2, 3)) in y");
+    Alcotest.test_case "annotated let" `Quick (fun () ->
+        rejects_source_exactly (duplicate_in_pattern "a")
+          "let (a, a) : Int * Int = (1, 2) in a");
+    Alcotest.test_case "fn parameter" `Quick (fun () ->
+        rejects_source_exactly (duplicate_in_pattern "x")
+          "fn ((x, x) : Int * Int) -> x");
+    Alcotest.test_case "let rec parameter" `Quick (fun () ->
+        rejects_source_exactly (duplicate_in_pattern "a")
+          "let rec f : (Int * Int) -> Int = fn ((a, a) : Int * Int) -> a in f \
+           (1, 2)");
+    Alcotest.test_case "statement of a region, classical part" `Quick (fun () ->
+        rejects_source_exactly (duplicate_in_pattern "a")
+          "run { (a, a) = (1, 2); init q = [false]; meas m = q; m }");
+    Alcotest.test_case "statement of a region, quantum part" `Quick (fun () ->
+        rejects_source_exactly (duplicate_in_pattern "a")
+          "run { init q = [false]; (a, a) = (1, q); meas m = a; m }");
+    Alcotest.test_case "the duplicate is reported before the type of the value"
+      `Quick (fun () ->
+        rejects_source_exactly (duplicate_in_pattern "a") "let (a, a) = 42 in a");
+    Alcotest.test_case "wildcards may repeat" `Quick
+      (accepts "let (_, _) = (1, 2) in 0");
+    Alcotest.test_case "a nested let may rebind the name" `Quick
+      (accepts "let (x, y) = (1, 2) in let (y, x) = (x, y) in x");
+    Alcotest.test_case "distinct variables in one pattern" `Quick
+      (accepts "fn ((x, (y, z)) : Int * (Int * Bool)) -> x + y");
+  ]
+
 (** {1 Quote Capturing Tests} *)
 
 let quote_capturing_tests =
@@ -3811,6 +3865,7 @@ let suites : unit Alcotest.test list =
     ("Typing - Complex Expressions", complex_tests);
     ("Typing - Tuple Types", tuple_type_tests);
     ("Typing - Tuple Errors", tuple_error_tests);
+    ("Typing - Duplicate Pattern Variables", duplicate_pattern_tests);
     ("Typing - Quote Capturing", quote_capturing_tests);
     ("Typing - Constraint Map", constraint_map_tests);
     ("Typing - Concrete Unquote", concrete_unquote_tests);
