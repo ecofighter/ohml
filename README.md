@@ -55,9 +55,9 @@ The test fails, printing the program, if the engines disagree on one. With
 `-v` it also prints how the programs ended, on both engines alike: with a
 value, or with a run-time error of which kind.
 
-The paper reports this comparison for seeds 1 to 20 with 3,000 programs each,
-60,000 programs in all. The following runs them and adds up the counts; it
-takes about half a minute after the build.
+The following runs the comparison for seeds 1 to 20 with 3,000 programs each,
+60,000 programs in all, and adds up the counts; it takes about half a minute
+after the build.
 
 ```sh
 for s in $(seq 1 20); do
