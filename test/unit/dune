@@ -1,0 +1,35 @@
+; Unit tests - run with: dune runtest
+; Tests individual modules in isolation
+
+(library
+ (name unit_tests)
+ (modules
+  test_typing
+  test_eval
+  test_quantum
+  test_lexer
+  test_parser
+  test_fresh
+  test_syntax
+  test_ty
+  test_incremental_parser
+  test_quantum_resolved
+  test_backend
+  test_openqasm_ast
+  test_openqasm_compiler
+  test_openqasm_printer
+  test_alpha
+  test_desugar
+  test_rename
+  test_anf
+  test_subst
+  test_region_shapes
+  test_prim_eval
+  test_vm
+  test_typing_predicates)
+ (libraries ohml test_lib alcotest lacaml stdio))
+
+(test
+ (name run_unit_tests)
+ (modules run_unit_tests)
+ (libraries unit_tests alcotest))

@@ -1,0 +1,1 @@
+fn (f : Int -> Qubits) -> X 0 (f 1)

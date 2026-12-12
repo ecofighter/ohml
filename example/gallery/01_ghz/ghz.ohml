@@ -1,0 +1,23 @@
+(* GHZ_n: open code + generator called inside an escape.
+   Each generator is a code transformer  Code q Qubits -> Code q Qubits. *)
+let ghz = fn (n : Int) ->
+  gen q@Quantum {
+    let rec chain : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = n then acc
+        else
+          let p = i - 1 in
+          chain (i + 1) (quote q capturing (p, i) { CNOT p i (unquote q (acc)) })
+    in
+    quote q { fn (r : Qubits) -> unquote q (chain 1 (quote q { H 0 r })) }
+  }
+in
+let n = 5 in
+let circuit = ghz n in
+let arr = array_new n false in
+run {
+  init reg = arr;
+  reg2 = splice circuit reg;
+  meas m = reg2;
+  m
+}

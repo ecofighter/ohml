@@ -1,0 +1,59 @@
+(* Distributed-flavoured example, new-rules form, adaptive variant: ONE region
+   with two quantum segments (init -> meas -> init -> meas) where the second
+   segment's circuit is *generated from the first segment's measurement*.
+   A closure may not be used after a measurement, so the planner that turns
+   measured bits into a circuit is itself closed classical code
+   (forall c@Classical. Code c (Array Bool -> forall q@Quantum. Code q ...))
+   that travels with the region and is opened with @[] between the segments:
+   code that generates code, run at the post-measurement stage.
+   Segment 1: Bernstein-Vazirani learns the secret. Segment 2: a circuit built
+   from the learned bits re-prepares them on a fresh register.
+   Returns (learned secret, second measurement); the two must be equal. *)
+let bv = fn (secret : Array Bool) ->
+  let n = array_length secret in
+  gen q@Quantum {
+    let h = fn (i : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (i) { H i (unquote q (acc)) } in
+    let oracle_bit = fn (i : Int) -> fn (acc : Code q Qubits) ->
+      if array_get i secret
+      then quote q capturing (i, n) { CNOT i n (unquote q (acc)) }
+      else acc in
+    let rec each : Int -> (Int -> Code q Qubits -> Code q Qubits) -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (g : Int -> Code q Qubits -> Code q Qubits) -> fn (acc : Code q Qubits) ->
+        if i = n then acc else each (i + 1) g (g i acc)
+    in
+    quote q { fn (r : Qubits) ->
+      unquote q (each 0 h (each 0 oracle_bit (h n (each 0 h (quote q { r }))))) }
+  }
+in
+let planner =
+  gen c@Classical {
+    quote c { fn (bits : Array Bool) ->
+      gen p@Quantum {
+        let rec go : Int -> Code p Qubits -> Code p Qubits =
+          fn (i : Int) -> fn (acc : Code p Qubits) ->
+            if i = array_length bits then acc
+            else if array_get i bits
+            then go (i + 1) (quote p capturing (i) { X i (unquote p (acc)) })
+            else go (i + 1) acc
+        in
+        quote p { fn (r : Qubits) -> unquote p (go 0 (quote p { r })) }
+      } }
+  }
+in
+let secret = [true; false; true; true; false] in
+let n = array_length secret in
+let first = bv secret in
+let input = array_merge (array_new n false) [true] in
+let zeros = array_new n false in
+run {
+  init reg = input;
+  reg2 = splice first reg;
+  meas m1 = reg2;
+  learned = (array_split n m1).0;
+  second = (planner @[]) learned;
+  init reg3 = zeros;
+  reg4 = splice second reg3;
+  meas m2 = reg4;
+  (learned, m2)
+}

@@ -1,0 +1,41 @@
+(* QFT circuit skeleton.
+   The gate set is {H, X, Y, Z, CNOT, SWAP, Toffoli}: there is no S, T, R_k or
+   controlled-phase gate, and no numeric type to carry an angle. The generator
+   below has the complete QFT loop structure (H on qubit j, then controlled
+   R_2 .. R_(n-j) from the later qubits, then the bit-reversal SWAPs); the one
+   place where a gate is missing is [crot], which can only emit nothing. *)
+let qft = fn (n : Int) ->
+  gen q@Quantum {
+    let h = fn (i : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (i) { H i (unquote q (acc)) } in
+    let swap = fn (a : Int) -> fn (b : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (a, b) { SWAP a b (unquote q (acc)) } in
+    (* MISSING GATE: controlled R_k (phase 2*pi/2^k), control c, target t. *)
+    let crot = fn (k : Int) -> fn (c : Int) -> fn (t : Int) -> fn (acc : Code q Qubits) -> acc in
+    let rec rotations : Int -> Int -> Code q Qubits -> Code q Qubits =
+      fn (j : Int) -> fn (m : Int) -> fn (acc : Code q Qubits) ->
+        if m = n then acc else rotations j (m + 1) (crot (m - j + 1) m j acc)
+    in
+    let rec columns : Int -> Code q Qubits -> Code q Qubits =
+      fn (j : Int) -> fn (acc : Code q Qubits) ->
+        if j = n then acc else columns (j + 1) (rotations j (j + 1) (h j acc))
+    in
+    let rec reversal : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        let j = n - 1 - i in
+        if i >= j then acc else reversal (i + 1) (swap i j acc)
+    in
+    quote q { fn (r : Qubits) -> unquote q (reversal 0 (columns 0 (quote q { r }))) }
+  }
+in
+(* Without the rotations the skeleton is (bit reversal) . H^n, which is its own
+   inverse on basis states, so applying it twice must return the input. *)
+let input = [true; false; false; true; true] in
+let circuit = qft (array_length input) in
+run {
+  init reg = input;
+  reg2 = splice circuit reg;
+  reg3 = splice circuit reg2;
+  meas m = reg3;
+  m
+}

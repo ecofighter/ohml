@@ -1,0 +1,50 @@
+(* Ripple-carry adder (Cuccaro MAJ/UMA).
+   Layout for n-bit operands: qubit 0 = carry-in, b_i = 2i+1, a_i = 2i+2,
+   qubit 2n+1 = carry-out. Result: b <- a + b, carry-out <- overflow.
+   [ripple] is not tail-recursive: UMA_i (inner (MAJ_i acc)) nests exactly like
+   the V-shaped circuit. *)
+let adder = fn (n : Int) ->
+  gen q@Quantum {
+    let cnot = fn (c : Int) -> fn (t : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (c, t) { CNOT c t (unquote q (acc)) } in
+    let maj = fn (x : Int) -> fn (y : Int) -> fn (z : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (x, y, z) { Toffoli x y z (CNOT z x (CNOT z y (unquote q (acc)))) } in
+    let uma = fn (x : Int) -> fn (y : Int) -> fn (z : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (x, y, z) { CNOT x y (CNOT z x (Toffoli x y z (unquote q (acc)))) } in
+    let rec ripple : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = n then cnot (2 * n) (2 * n + 1) acc
+        else
+          let c = 2 * i in
+          let b = 2 * i + 1 in
+          let a = 2 * i + 2 in
+          uma c b a (ripple (i + 1) (maj c b a acc))
+    in
+    quote q { fn (r : Qubits) -> unquote q (ripple 0 (quote q { r })) }
+  }
+in
+let encode = fn (n : Int) -> fn (a : Int) -> fn (b : Int) ->
+  let rec go : Int -> Int -> Int -> Array Bool -> Array Bool =
+    fn (i : Int) -> fn (x : Int) -> fn (y : Int) -> fn (bits : Array Bool) ->
+      if i = n then bits
+      else go (i + 1) (x / 2) (y / 2)
+             (array_set (2 * i + 2) (x % 2 = 1) (array_set (2 * i + 1) (y % 2 = 1) bits))
+  in go 0 a b (array_new (2 * n + 2) false)
+in
+let decode = fn (n : Int) -> fn (m : Array Bool) ->
+  let rec go : Int -> Int -> Int -> Int =
+    fn (i : Int) -> fn (weight : Int) -> fn (sum : Int) ->
+      if i = n then (if array_get (2 * n + 1) m then sum + weight else sum)
+      else go (i + 1) (2 * weight) (if array_get (2 * i + 1) m then sum + weight else sum)
+  in go 0 1 0
+in
+let n = 4 in
+let circuit = adder n in
+let input = encode n 11 6 in
+let m = run {
+  init reg = input;
+  reg2 = splice circuit reg;
+  meas m = reg2;
+  m
+} in
+decode n m

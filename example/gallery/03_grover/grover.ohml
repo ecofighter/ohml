@@ -1,0 +1,66 @@
+(* Grover search.
+   n search qubits (+ n-3 ancillae for the multi-controlled Z when n >= 4).
+   Every generator is a code transformer  Code q Qubits -> Code q Qubits;
+   oracle and diffusion are composed by ordinary function composition, and the
+   iteration count is computed classically from n. *)
+let grover = fn (marked : Array Bool) ->
+  let n = array_length marked in
+  let iterations =
+    (* floor(pi/4 * sqrt(2^n)) with integers: largest k with (4k)^2 <= 10 * 2^n *)
+    let rec pow2 : Int -> Int = fn (i : Int) -> if i = 0 then 1 else 2 * pow2 (i - 1) in
+    let bound = 10 * pow2 n in
+    let rec find : Int -> Int = fn (k : Int) ->
+      if (4 * (k + 1)) * (4 * (k + 1)) <= bound then find (k + 1) else k
+    in find 0
+  in
+  gen q@Quantum {
+    let h = fn (i : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (i) { H i (unquote q (acc)) } in
+    let x = fn (i : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (i) { X i (unquote q (acc)) } in
+    let x_unless_marked = fn (i : Int) -> fn (acc : Code q Qubits) ->
+      if array_get i marked then acc else x i acc in
+    let toffoli = fn (a : Int) -> fn (b : Int) -> fn (t : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (a, b, t) { Toffoli a b t (unquote q (acc)) } in
+    let cz = fn (a : Int) -> fn (t : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (a, t) { H t (CNOT a t (H t (unquote q (acc)))) } in
+    let ccz = fn (a : Int) -> fn (b : Int) -> fn (t : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (a, b, t) { H t (Toffoli a b t (H t (unquote q (acc)))) } in
+    let rec each : Int -> (Int -> Code q Qubits -> Code q Qubits) -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (g : Int -> Code q Qubits -> Code q Qubits) -> fn (acc : Code q Qubits) ->
+        if i = n then acc else each (i + 1) g (g i acc)
+    in
+    (* Z on |1..1>: compute the AND of the controls into ancillae, apply the
+       controlled Z, uncompute. The recursion nests exactly like the circuit. *)
+    let rec mcz_from : Int -> Int -> Code q Qubits -> Code q Qubits =
+      fn (j : Int) -> fn (c : Int) -> fn (acc : Code q Qubits) ->
+        if j = n - 2 then ccz c j (n - 1) acc
+        else
+          let a = n + j - 1 in
+          toffoli c j a (mcz_from (j + 1) a (toffoli c j a acc))
+    in
+    let mcz = fn (acc : Code q Qubits) ->
+      if n = 2 then cz 0 1 acc else mcz_from 1 0 acc in
+    let oracle = fn (acc : Code q Qubits) ->
+      each 0 x_unless_marked (mcz (each 0 x_unless_marked acc)) in
+    let diffusion = fn (acc : Code q Qubits) ->
+      each 0 h (each 0 x (mcz (each 0 x (each 0 h acc)))) in
+    let rec iterate : Int -> Code q Qubits -> Code q Qubits =
+      fn (k : Int) -> fn (acc : Code q Qubits) ->
+        if k = 0 then acc else iterate (k - 1) (diffusion (oracle acc))
+    in
+    quote q { fn (r : Qubits) -> unquote q (iterate iterations (each 0 h (quote q { r }))) }
+  }
+in
+let marked = [true; false; true] in
+let n = array_length marked in
+let width = if n <= 3 then n else 2 * n - 3 in
+let circuit = grover marked in
+let zeros = array_new width false in
+let m = run {
+  init reg = zeros;
+  reg2 = splice circuit reg;
+  meas m = reg2;
+  m
+} in
+(array_split n m).0

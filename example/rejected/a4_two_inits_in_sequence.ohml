@@ -1,0 +1,10 @@
+(* Two registers alive at once, written as a second init at the first one's
+   Quantum stage. Rejected: (Init) requires a Classical stage. *)
+run {
+  init a = [false];
+  init b = [true];
+  a1 = X 0 a;
+  meas ma = a1;
+  meas mb = b;
+  (ma, mb)
+}

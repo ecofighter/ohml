@@ -1,0 +1,16 @@
+(* GHZ_5 with the chain written as a recursive function over the register in
+   the region's quantum part. Rejected: a Quantum stage admits no let rec, if
+   or operator ((LetRec), (If), (Op) require a Classical stage); the comparison
+   [i = n] is reported. The accepted form is example/gallery/01_ghz/ghz.ohml. *)
+let n = 5 in
+let arr = array_new n false in
+run {
+  init reg = arr;
+  reg1 = H 0 reg;
+  reg2 = (let rec chain : Int -> Qubits -> Qubits =
+            fn (i : Int) -> fn (r : Qubits) ->
+              if i = n then r else chain (i + 1) (CNOT (i - 1) i r)
+          in chain 1 reg1);
+  meas m = reg2;
+  m
+}

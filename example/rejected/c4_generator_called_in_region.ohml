@@ -1,0 +1,7 @@
+(* A generator-returning function called in a region's quantum part. Rejected:
+   [pick] is a function, which persists into no other stage (Def. 3), so the
+   region does not capture it and the use is a cross-stage reference ((Var)). *)
+let pick = fn (b : Bool) ->
+  if b then gen q@Quantum { quote q { fn (r : Qubits) -> X 0 r } }
+  else gen q@Quantum { quote q { fn (r : Qubits) -> r } } in
+run { init reg = [false]; reg2 = ((pick true) @[]) reg; meas m = reg2; m }

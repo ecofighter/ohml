@@ -1,0 +1,10 @@
+(* Measuring part of a register. Rejected: [array_split] is a Classical
+   constant ((Const)), so it is not available at the Quantum stage, and its
+   argument is a register, not an array. *)
+run {
+  init q = [false; false; false];
+  q1 = CNOT 0 2 q;
+  (data, anc) = array_split 2 q1;
+  meas s = anc;
+  s
+}

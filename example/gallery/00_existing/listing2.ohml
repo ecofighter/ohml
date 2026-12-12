@@ -1,0 +1,47 @@
+let gen_oracle = fn (len : Int) ->
+  gen q@Quantum {
+    if len = 1 then
+      quote q { fn (qreg : Qubits) -> CNOT 0 1 qreg }
+    else if len = 2 then
+      quote q { fn (qreg : Qubits) -> X 2 (X 1 (X 0 (Toffoli 0 1 2 (X 1 (X 0 qreg))))) }
+    else if len = 3 then
+      quote q { fn (qreg : Qubits) -> X 3 (X 2 (X 1 (X 0 (Toffoli 0 1 4 (Toffoli 2 4 3 (Toffoli 0 1 4 (X 2 (X 1 (X 0 qreg))))))))) }
+    else if len = 4 then
+      quote q { fn (qreg : Qubits) -> X 4 (X 3 (X 2 (X 1 (X 0 (Toffoli 0 1 5 (Toffoli 2 5 6 (Toffoli 3 6 4 (Toffoli 2 5 6 (Toffoli 0 1 5 (X 3 (X 2 (X 1 (X 0 qreg))))))))))))) }
+    else
+      quote q { fn (qreg : Qubits) -> qreg }
+  }
+in
+let make_ancillae = fn (len : Int) ->
+  if len <= 2 then ([] : Array Bool)
+  else if len = 3 then [false]
+  else if len = 4 then [false; false]
+  else ([] : Array Bool)
+in
+let check = fn (arr : Array Bool) ->
+  let len = array_length arr in
+  let target = [false] in
+  let ancillae = make_ancillae len in
+  let oracle_poly = gen_oracle len in
+  let extended = array_merge (array_merge arr target) ancillae in
+  region {
+    init q = extended;
+    oracle_fn = oracle_poly @[];
+    meas result = oracle_fn q;
+    bit = array_get len result;
+    bit
+  }
+in
+let search = fn (arr : Array Bool) ->
+  let rec go =
+    fn ((idx, arr_) : Int * Array Bool) ->
+      let len = array_length arr_ in
+      if len = 1 then idx
+      else
+        let (first, second) = array_split (len/2) arr_ in
+        if run (check first) then go (idx, first)
+        else go (idx + array_length first, second)
+  in
+  go (0, arr)
+in
+search (array_set 3 true (array_new 8 false))

@@ -1,0 +1,55 @@
+(* Grover search with only the oracle mask generated; the rest is functional
+   code in the region's quantum part. Rejected on two counts: the combinator
+   [each] takes a function at a Quantum stage ((Abs) admits only a first-order
+   parameter there), which is reported, and the let rec, if and operators there
+   ((LetRec), (If), (Op) require a Classical stage). The accepted form is
+   example/gallery/03_grover/grover.ohml. *)
+let marked = [true; false; true] in
+let n = array_length marked in
+let width = if n <= 3 then n else 2 * n - 3 in
+let iterations =
+  let rec pow2 : Int -> Int = fn (i : Int) -> if i = 0 then 1 else 2 * pow2 (i - 1) in
+  let bound = 10 * pow2 n in
+  let rec find : Int -> Int = fn (k : Int) ->
+    if (4 * (k + 1)) * (4 * (k + 1)) <= bound then find (k + 1) else k
+  in find 0
+in
+let mask =
+  gen q@Quantum {
+    let rec go : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = n then acc
+        else if array_get i marked then go (i + 1) acc
+        else go (i + 1) (quote q capturing (i) { X i (unquote q (acc)) })
+    in
+    quote q { fn (r : Qubits) -> unquote q (go 0 (quote q { r })) }
+  }
+in
+let zeros = array_new width false in
+let m = run {
+  init reg = zeros;
+  reg2 = (
+    let h = fn (i : Int) -> fn (r : Qubits) -> H i r in
+    let x = fn (i : Int) -> fn (r : Qubits) -> X i r in
+    let rec each : Int -> (Int -> Qubits -> Qubits) -> Qubits -> Qubits =
+      fn (i : Int) -> fn (g : Int -> Qubits -> Qubits) -> fn (r : Qubits) ->
+        if i = n then r else each (i + 1) g (g i r)
+    in
+    let rec mcz_from : Int -> Int -> Qubits -> Qubits =
+      fn (j : Int) -> fn (c : Int) -> fn (r : Qubits) ->
+        if j = n - 2 then H (n - 1) (Toffoli c j (n - 1) (H (n - 1) r))
+        else Toffoli c j (n + j - 1) (mcz_from (j + 1) (n + j - 1) (Toffoli c j (n + j - 1) r))
+    in
+    let mcz = fn (r : Qubits) ->
+      if n = 2 then H 1 (CNOT 0 1 (H 1 r)) else mcz_from 1 0 r in
+    let oracle = fn (r : Qubits) -> (mask @[]) (mcz ((mask @[]) r)) in
+    let diffusion = fn (r : Qubits) -> each 0 h (each 0 x (mcz (each 0 x (each 0 h r)))) in
+    let rec iterate : Int -> Qubits -> Qubits =
+      fn (k : Int) -> fn (r : Qubits) ->
+        if k = 0 then r else iterate (k - 1) (diffusion (oracle r))
+    in
+    iterate iterations (each 0 h reg));
+  meas m = reg2;
+  m
+} in
+(array_split n m).0

@@ -1,0 +1,129 @@
+=== 00_existing/listing1.ohml
+  eval: [true; false; true; false; true; false; true; false; true; false] : Array Bool 
+  vm  : [true; false; true; false; true; false; true; false; true; false] : Array Bool 
+  eval circuit#1: qubit[10] gates=5: x 1; x 3; x 5; x 7; x 9
+  vm circuit#1: qubit[10] gates=5: x 1; x 3; x 5; x 7; x 9
+=== 00_existing/listing2.ohml
+  eval: 3 : Int 
+  vm  : 3 : Int 
+  eval circuit#1: qubit[7] gates=14: x 0; x 1; x 2; x 3; ccx 0,1,5; ccx 2,5,6; ccx 3,6,4; ccx 2,5,6; ccx 0,1,5; x 0; x 1; x 2; x 3; x 4
+  eval circuit#2: qubit[3] gates=6: x 0; x 1; ccx 0,1,2; x 0; x 1; x 2
+  eval circuit#3: qubit[2] gates=1: cx 0,1
+  vm circuit#1: qubit[7] gates=14: x 0; x 1; x 2; x 3; ccx 0,1,5; ccx 2,5,6; ccx 3,6,4; ccx 2,5,6; ccx 0,1,5; x 0; x 1; x 2; x 3; x 4
+  vm circuit#2: qubit[3] gates=6: x 0; x 1; ccx 0,1,2; x 0; x 1; x 2
+  vm circuit#3: qubit[2] gates=1: cx 0,1
+=== 01_ghz/ghz.ohml
+  eval: [false; false; false; false; false] : Array Bool 
+  vm  : [false; false; false; false; false] : Array Bool 
+  eval circuit#1: qubit[5] gates=5: h 0; cx 0,1; cx 1,2; cx 2,3; cx 3,4
+  vm circuit#1: qubit[5] gates=5: h 0; cx 0,1; cx 1,2; cx 2,3; cx 3,4
+=== 02_qft/qft.ohml
+  eval: [true; false; false; true; true] : Array Bool 
+  vm  : [true; false; false; true; true] : Array Bool 
+  eval circuit#1: qubit[5] gates=14: h 0; h 1; h 2; h 3; h 4; swap 0,4; swap 1,3; h 0; h 1; h 2; h 3; h 4; swap 0,4; swap 1,3
+  vm circuit#1: qubit[5] gates=14: h 0; h 1; h 2; h 3; h 4; swap 0,4; swap 1,3; h 0; h 1; h 2; h 3; h 4; swap 0,4; swap 1,3
+=== 03_grover/grover.ohml
+  eval: [true; false; true] : Array Bool 
+  vm  : [true; false; true] : Array Bool 
+  eval circuit#1: qubit[3] gates=43: h 0; h 1; h 2; x 1; h 2; ccx 0,1,2; h 2; x 1; h 0; h 1; h 2; x 0; x 1; x 2; h 2; ccx 0,1,2; h 2; x 0; x 1; x 2; h 0; h 1; h 2; x 1; h 2; ccx 0,1,2; h 2; x 1; h 0; h 1; h 2; x 0; x 1; x 2; h 2; ccx 0,1,2; h 2; x 0; x 1; x 2; h 0; h 1; h 2
+  vm circuit#1: qubit[3] gates=43: h 0; h 1; h 2; x 1; h 2; ccx 0,1,2; h 2; x 1; h 0; h 1; h 2; x 0; x 1; x 2; h 2; ccx 0,1,2; h 2; x 0; x 1; x 2; h 0; h 1; h 2; x 1; h 2; ccx 0,1,2; h 2; x 1; h 0; h 1; h 2; x 0; x 1; x 2; h 2; ccx 0,1,2; h 2; x 0; x 1; x 2; h 0; h 1; h 2
+=== 03_grover/grover_modular.ohml
+  eval: [true; false; true] : Array Bool 
+  vm  : [true; false; true] : Array Bool 
+  eval circuit#1: qubit[3] gates=43: h 0; h 1; h 2; x 1; h 2; ccx 0,1,2; h 2; x 1; h 0; h 1; h 2; x 0; x 1; x 2; h 2; ccx 0,1,2; h 2; x 0; x 1; x 2; h 0; h 1; h 2; x 1; h 2; ccx 0,1,2; h 2; x 1; h 0; h 1; h 2; x 0; x 1; x 2; h 2; ccx 0,1,2; h 2; x 0; x 1; x 2; h 0; h 1; h 2
+  vm circuit#1: qubit[3] gates=43: h 0; h 1; h 2; x 1; h 2; ccx 0,1,2; h 2; x 1; h 0; h 1; h 2; x 0; x 1; x 2; h 2; ccx 0,1,2; h 2; x 0; x 1; x 2; h 0; h 1; h 2; x 1; h 2; ccx 0,1,2; h 2; x 1; h 0; h 1; h 2; x 0; x 1; x 2; h 2; ccx 0,1,2; h 2; x 0; x 1; x 2; h 0; h 1; h 2
+=== 04_bv_dj/bv.ohml
+  eval: [true; false; true; true; false] : Array Bool 
+  vm  : [true; false; true; true; false] : Array Bool 
+  eval circuit#1: qubit[6] gates=14: h 0; h 1; h 2; h 3; h 4; h 5; cx 0,5; cx 2,5; cx 3,5; h 0; h 1; h 2; h 3; h 4
+  vm circuit#1: qubit[6] gates=14: h 0; h 1; h 2; h 3; h 4; h 5; cx 0,5; cx 2,5; cx 3,5; h 0; h 1; h 2; h 3; h 4
+=== 04_bv_dj/dj.ohml
+  eval: (true, true, false, false) : Bool * Bool * Bool * Bool 
+  vm  : (true, true, false, false) : Bool * Bool * Bool * Bool 
+  eval circuit#1: qubit[5] gates=9: h 4; h 3; h 2; h 1; h 0; h 3; h 2; h 1; h 0
+  eval circuit#2: qubit[5] gates=10: h 4; h 3; h 2; h 1; h 0; x 4; h 3; h 2; h 1; h 0
+  eval circuit#3: qubit[5] gates=12: h 4; h 3; h 2; h 1; h 0; cx 0,4; cx 2,4; cx 3,4; h 3; h 2; h 1; h 0
+  eval circuit#4: qubit[5] gates=11: h 4; h 3; h 2; h 1; h 0; cx 3,4; x 4; h 3; h 2; h 1; h 0
+  vm circuit#1: qubit[5] gates=9: h 4; h 3; h 2; h 1; h 0; h 3; h 2; h 1; h 0
+  vm circuit#2: qubit[5] gates=10: h 4; h 3; h 2; h 1; h 0; x 4; h 3; h 2; h 1; h 0
+  vm circuit#3: qubit[5] gates=12: h 4; h 3; h 2; h 1; h 0; cx 0,4; cx 2,4; cx 3,4; h 3; h 2; h 1; h 0
+  vm circuit#4: qubit[5] gates=11: h 4; h 3; h 2; h 1; h 0; cx 3,4; x 4; h 3; h 2; h 1; h 0
+=== 05_adder/adder.ohml
+  eval: 17 : Int 
+  vm  : 17 : Int 
+  eval circuit#1: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+  vm circuit#1: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+=== 06_repetition/repetition.ohml
+  eval: ((3, [true; true; true; true; true]), (0, [false; false; false; false; false]), (-1, [true; true; true; true; true]), (4, [true; true; true; true; true])) : (Int * (Array Bool)) * (Int * (Array Bool)) * (Int * (Array Bool)) * (Int * (Array Bool)) 
+  vm  : ((3, [true; true; true; true; true]), (0, [false; false; false; false; false]), (-1, [true; true; true; true; true]), (4, [true; true; true; true; true])) : (Int * (Array Bool)) * (Int * (Array Bool)) * (Int * (Array Bool)) * (Int * (Array Bool)) 
+  eval circuit#1: qubit[9] gates=13: cx 0,1; cx 0,2; cx 0,3; cx 0,4; x 3; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  eval circuit#2: qubit[9] gates=13: cx 0,1; cx 0,2; cx 0,3; cx 0,4; x 0; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  eval circuit#3: qubit[9] gates=12: cx 0,1; cx 0,2; cx 0,3; cx 0,4; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  eval circuit#4: qubit[9] gates=14: h 0; cx 0,1; cx 0,2; cx 0,3; cx 0,4; x 4; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  vm circuit#1: qubit[9] gates=13: cx 0,1; cx 0,2; cx 0,3; cx 0,4; x 3; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  vm circuit#2: qubit[9] gates=13: cx 0,1; cx 0,2; cx 0,3; cx 0,4; x 0; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  vm circuit#3: qubit[9] gates=12: cx 0,1; cx 0,2; cx 0,3; cx 0,4; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  vm circuit#4: qubit[9] gates=14: h 0; cx 0,1; cx 0,2; cx 0,3; cx 0,4; x 4; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+=== 06_repetition/repetition_decoder_code.ohml
+  eval: ([true; true; true; true; true], [false; false; false; false; false], [true; true; true; true; true]) : (Array Bool) * (Array Bool) * (Array Bool) 
+  vm  : ([true; true; true; true; true], [false; false; false; false; false], [true; true; true; true; true]) : (Array Bool) * (Array Bool) * (Array Bool) 
+  eval circuit#1: qubit[9] gates=13: cx 0,1; cx 0,2; cx 0,3; cx 0,4; x 3; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  eval circuit#2: qubit[9] gates=13: cx 0,1; cx 0,2; cx 0,3; cx 0,4; x 0; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  eval circuit#3: qubit[9] gates=12: cx 0,1; cx 0,2; cx 0,3; cx 0,4; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  vm circuit#1: qubit[9] gates=13: cx 0,1; cx 0,2; cx 0,3; cx 0,4; x 3; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  vm circuit#2: qubit[9] gates=13: cx 0,1; cx 0,2; cx 0,3; cx 0,4; x 0; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+  vm circuit#3: qubit[9] gates=12: cx 0,1; cx 0,2; cx 0,3; cx 0,4; cx 0,5; cx 1,5; cx 1,6; cx 2,6; cx 2,7; cx 3,7; cx 3,8; cx 4,8
+=== 07_rus/rus.ohml
+  eval: (2, [true; true]) : Int * (Array Bool) 
+  vm  : (2, [true; true]) : Int * (Array Bool) 
+  eval circuit#1: qubit[3] gates=3: h 0; h 1; ccx 0,1,2
+  eval circuit#2: qubit[3] gates=3: h 0; h 1; ccx 0,1,2
+  eval circuit#3: qubit[3] gates=3: h 0; h 1; ccx 0,1,2
+  vm circuit#1: qubit[3] gates=3: h 0; h 1; ccx 0,1,2
+=== 08_variational/variational.ohml
+  eval: ([true; false; true; true; true; false], 0, 5) : (Array Bool) * Int * Int 
+  vm  : ([true; false; true; true; true; false], 0, 5) : (Array Bool) * Int * Int 
+  eval circuit#1: qubit[6] gates=5: cx 0,1; cx 1,2; cx 2,3; cx 3,4; cx 4,5
+  eval circuit#2: qubit[6] gates=6: x 0; cx 0,1; cx 1,2; cx 2,3; cx 3,4; cx 4,5
+  eval circuit#3: qubit[6] gates=7: x 0; x 2; cx 0,1; cx 1,2; cx 2,3; cx 3,4; cx 4,5
+  eval circuit#4: qubit[6] gates=8: x 0; x 2; x 3; cx 0,1; cx 1,2; cx 2,3; cx 3,4; cx 4,5
+  eval circuit#5: qubit[6] gates=9: x 0; x 2; x 3; x 4; cx 0,1; cx 1,2; cx 2,3; cx 3,4; cx 4,5
+  vm circuit#1: qubit[6] gates=5: cx 0,1; cx 1,2; cx 2,3; cx 3,4; cx 4,5
+  vm circuit#2: qubit[6] gates=6: x 0; cx 0,1; cx 1,2; cx 2,3; cx 3,4; cx 4,5
+  vm circuit#3: qubit[6] gates=7: x 0; x 2; cx 0,1; cx 1,2; cx 2,3; cx 3,4; cx 4,5
+  vm circuit#4: qubit[6] gates=8: x 0; x 2; x 3; cx 0,1; cx 1,2; cx 2,3; cx 3,4; cx 4,5
+  vm circuit#5: qubit[6] gates=9: x 0; x 2; x 3; x 4; cx 0,1; cx 1,2; cx 2,3; cx 3,4; cx 4,5
+=== 09_distributed/distributed.ohml
+  eval: (7, 5, true) : Int * Int * Bool 
+  vm  : (7, 5, true) : Int * Int * Bool 
+  eval circuit#1: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+  eval circuit#2: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+  eval circuit#3: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+  eval circuit#4: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+  eval circuit#5: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+  vm circuit#1: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+  vm circuit#2: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+  vm circuit#3: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+  vm circuit#4: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+  vm circuit#5: qubit[10] gates=25: cx 2,1; cx 2,0; ccx 0,1,2; cx 4,3; cx 4,2; ccx 2,3,4; cx 6,5; cx 6,4; ccx 4,5,6; cx 8,7; cx 8,6; ccx 6,7,8; cx 8,9; ccx 6,7,8; cx 8,6; cx 6,7; ccx 4,5,6; cx 6,4; cx 4,5; ccx 2,3,4; cx 4,2; cx 2,3; ccx 0,1,2; cx 2,0; cx 0,1
+=== 09_distributed/distributed_adaptive.ohml
+  eval: ([true; false; true; true; false], [true; false; true; true; false]) : (Array Bool) * (Array Bool) 
+  vm  : ([true; false; true; true; false], [true; false; true; true; false]) : (Array Bool) * (Array Bool) 
+  eval circuit#1: qubit[6] gates=14: h 0; h 1; h 2; h 3; h 4; h 5; cx 0,5; cx 2,5; cx 3,5; h 0; h 1; h 2; h 3; h 4
+  eval circuit#2: qubit[5] gates=3: x 0; x 2; x 3
+  vm circuit#1: qubit[6] gates=14: h 0; h 1; h 2; h 3; h 4; h 5; cx 0,5; cx 2,5; cx 3,5; h 0; h 1; h 2; h 3; h 4
+  vm circuit#2: qubit[5] gates=3: x 0; x 2; x 3
+=== 10_library/polymorphic_generator_library.ohml
+  eval: [true; false; true] : Array Bool 
+  vm  : [true; false; true] : Array Bool 
+  eval circuit#1: qubit[3] gates=2: x 2; x 0
+  vm circuit#1: qubit[3] gates=2: x 2; x 0
+=== 00_existing/listing2_generated_oracle.ohml
+  eval: 7 : Int 
+  vm  : 7 : Int 
+  eval circuit#1: qubit[9] gates=18: x 0; x 1; x 2; x 3; x 4; ccx 0,1,6; ccx 6,2,7; ccx 7,3,8; ccx 8,4,5; ccx 7,3,8; ccx 6,2,7; ccx 0,1,6; x 0; x 1; x 2; x 3; x 4; x 5
+  eval circuit#2: qubit[3] gates=6: x 0; x 1; ccx 0,1,2; x 0; x 1; x 2
+  eval circuit#3: qubit[2] gates=1: cx 0,1
+  vm circuit#1: qubit[9] gates=18: x 0; x 1; x 2; x 3; x 4; ccx 0,1,6; ccx 6,2,7; ccx 7,3,8; ccx 8,4,5; ccx 7,3,8; ccx 6,2,7; ccx 0,1,6; x 0; x 1; x 2; x 3; x 4; x 5
+  vm circuit#2: qubit[3] gates=6: x 0; x 1; ccx 0,1,2; x 0; x 1; x 2
+  vm circuit#3: qubit[2] gates=1: cx 0,1

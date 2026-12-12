@@ -1,0 +1,24 @@
+; Integration tests - run with: dune exec test/integration/run.exe
+; Tests full pipeline and evaluator agreement
+
+(library
+ (name integration_tests)
+ (modules
+  test_pipeline
+  test_known_outcomes
+  test_gallery
+  test_staging_discriminators
+  test_gallery_code_values
+  test_staging_order
+  test_rejected)
+ (libraries ohml test_lib alcotest lacaml base stdio))
+
+(test
+ (name run)
+ (modules run)
+ (deps
+  (glob_files ../../*.ohml)
+  (glob_files ../../example/*.ohml)
+  (source_tree ../../example/gallery)
+  (source_tree ../../example/rejected))
+ (libraries integration_tests alcotest))

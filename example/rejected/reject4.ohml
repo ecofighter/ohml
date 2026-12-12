@@ -1,0 +1,3 @@
+let c = gen q@Quantum
+  { quote q { fn (r : Qubits) -> r } }
+in run c

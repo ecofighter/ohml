@@ -1,0 +1,59 @@
+(* Grover search, modular variant: oracle and diffusion are two
+   independently generated *closed* circuits (forall a@Quantum. Code a
+   (Qubits -> Qubits)), e.g. produced by different libraries; [amplify] is a
+   third generator that knows neither and only composes them k times. This is
+   the "oracle and diffusion built by generators, iteration count decided
+   classically" shape in its most literal form. n = 3 (no ancillae). *)
+let ccz_circuit =
+  gen q@Quantum { quote q { fn (r : Qubits) -> H 2 (Toffoli 0 1 2 (H 2 r)) } } in
+let layer = fn (n : Int) -> fn (use_h : Bool) -> fn (mask : Array Bool) ->
+  (* one single-qubit gate (H or X) on every position where mask is true *)
+  gen q@Quantum {
+    let rec go : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = n then acc
+        else if not (array_get i mask) then go (i + 1) acc
+        else if use_h then go (i + 1) (quote q capturing (i) { H i (unquote q (acc)) })
+        else go (i + 1) (quote q capturing (i) { X i (unquote q (acc)) })
+    in
+    quote q { fn (r : Qubits) -> unquote q (go 0 (quote q { r })) }
+  }
+in
+let sandwich = fn (outer : forall a@Quantum. Code a (Qubits -> Qubits)) ->
+               fn (inner : forall a@Quantum. Code a (Qubits -> Qubits)) ->
+  gen q@Quantum {
+    quote q { fn (r : Qubits) ->
+      (unquote q (outer @[q])) ((unquote q (inner @[q])) ((unquote q (outer @[q])) r)) }
+  }
+in
+let amplify = fn (k : Int) ->
+              fn (prepare : forall a@Quantum. Code a (Qubits -> Qubits)) ->
+              fn (oracle : forall a@Quantum. Code a (Qubits -> Qubits)) ->
+              fn (diffusion : forall a@Quantum. Code a (Qubits -> Qubits)) ->
+  gen q@Quantum {
+    let step = fn (acc : Code q Qubits) ->
+      quote q { (unquote q (diffusion @[q])) ((unquote q (oracle @[q])) (unquote q (acc))) } in
+    let rec iterate : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = 0 then acc else iterate (i - 1) (step acc)
+    in
+    quote q { fn (r : Qubits) ->
+      unquote q (iterate k (quote q { (unquote q (prepare @[q])) r })) }
+  }
+in
+let marked = [true; false; true] in
+let n = 3 in
+let all = array_new n true in
+let unmarked = [not (array_get 0 marked); not (array_get 1 marked); not (array_get 2 marked)] in
+let h_all = layer n true all in
+let x_all = layer n false all in
+let oracle = sandwich (layer n false unmarked) ccz_circuit in
+let diffusion = sandwich h_all (sandwich x_all ccz_circuit) in
+let circuit = amplify 2 h_all oracle diffusion in
+let zeros = array_new n false in
+run {
+  init reg = zeros;
+  reg2 = splice circuit reg;
+  meas m = reg2;
+  m
+}

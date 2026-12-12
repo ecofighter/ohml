@@ -1,0 +1,52 @@
+(* Two quantum segments in one region glued by calls to outer functions.
+   Rejected: the index arithmetic inside the adder's quotes ([2 * n], ...) is
+   an operator at a Quantum stage ((Op) requires a Classical stage), which is
+   reported; [encode] and
+   [decode], functions, are also used inside the region (cross-stage
+   references). The accepted form is
+   example/gallery/09_distributed/distributed.ohml. *)
+let n = 4 in
+let adder =
+  gen q@Quantum {
+    let rec ripple : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = n then quote q capturing (n) { CNOT (2 * n) (2 * n + 1) (unquote q (acc)) }
+        else
+          let inner = ripple (i + 1) (quote q capturing (i) {
+            Toffoli (2 * i) (2 * i + 1) (2 * i + 2)
+              (CNOT (2 * i + 2) (2 * i) (CNOT (2 * i + 2) (2 * i + 1) (unquote q (acc)))) }) in
+          quote q capturing (i) {
+            CNOT (2 * i) (2 * i + 1)
+              (CNOT (2 * i + 2) (2 * i) (Toffoli (2 * i) (2 * i + 1) (2 * i + 2) (unquote q (inner)))) }
+    in
+    quote q { fn (r : Qubits) -> unquote q (ripple 0 (quote q { r })) }
+  }
+in
+let encode = fn (a : Int) -> fn (b : Int) ->
+  let rec go : Int -> Int -> Int -> Array Bool -> Array Bool =
+    fn (i : Int) -> fn (x : Int) -> fn (y : Int) -> fn (bits : Array Bool) ->
+      if i = n then bits
+      else go (i + 1) (x / 2) (y / 2)
+             (array_set (2 * i + 2) (x % 2 = 1) (array_set (2 * i + 1) (y % 2 = 1) bits))
+  in go 0 a b (array_new (2 * n + 2) false)
+in
+let decode = fn (m : Array Bool) ->
+  let rec go : Int -> Int -> Int -> Int =
+    fn (i : Int) -> fn (weight : Int) -> fn (sum : Int) ->
+      if i = n then sum
+      else go (i + 1) (2 * weight) (if array_get (2 * i + 1) m then sum + weight else sum)
+  in go 0 1 0
+in
+run {
+  first = encode 3 4;
+  init reg = first;
+  reg2 = splice adder reg;
+  meas m1 = reg2;
+  partial = decode m1;
+  second = encode 2 partial;
+  init reg3 = second;
+  reg4 = splice adder reg3;
+  meas m2 = reg4;
+  total = decode m2;
+  (partial, total)
+}

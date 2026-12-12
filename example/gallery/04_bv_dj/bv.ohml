@@ -1,0 +1,31 @@
+(* Bernstein-Vazirani. The oracle |x>|y> -> |x>|y + s.x> is generated
+   from the classical secret s; one query recovers s with certainty.
+   Qubits 0..n-1 are the query register, qubit n is the |-> ancilla. *)
+let bv = fn (secret : Array Bool) ->
+  let n = array_length secret in
+  gen q@Quantum {
+    let h = fn (i : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (i) { H i (unquote q (acc)) } in
+    let oracle_bit = fn (i : Int) -> fn (acc : Code q Qubits) ->
+      if array_get i secret
+      then quote q capturing (i, n) { CNOT i n (unquote q (acc)) }
+      else acc in
+    let rec each : Int -> (Int -> Code q Qubits -> Code q Qubits) -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (g : Int -> Code q Qubits -> Code q Qubits) -> fn (acc : Code q Qubits) ->
+        if i = n then acc else each (i + 1) g (g i acc)
+    in
+    quote q { fn (r : Qubits) ->
+      unquote q (each 0 h (each 0 oracle_bit (h n (each 0 h (quote q { r }))))) }
+  }
+in
+let secret = [true; false; true; true; false] in
+let n = array_length secret in
+let circuit = bv secret in
+let input = array_merge (array_new n false) [true] in
+let m = run {
+  init reg = input;
+  reg2 = splice circuit reg;
+  meas m = reg2;
+  m
+} in
+(array_split n m).0

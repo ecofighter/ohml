@@ -1,0 +1,63 @@
+(* Variational-shaped loop. There are no rotation gates, so the
+   parameters are bits: the ansatz applies X^theta_i on qubit i and then a
+   fixed CNOT entangling chain. Each optimisation step (1) builds the circuit
+   for the current theta, (2) runs it, (3) computes a classical cost (Hamming
+   distance to the target), (4) updates theta from the measured bits. The loop
+   stops when the cost is 0. Returns (theta, cost, circuits executed). *)
+let ansatz = fn (theta : Array Bool) ->
+  let n = array_length theta in
+  gen q@Quantum {
+    let rec rotations : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = n then acc
+        else if array_get i theta
+        then rotations (i + 1) (quote q capturing (i) { X i (unquote q (acc)) })
+        else rotations (i + 1) acc
+    in
+    let rec entangle : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = n then acc
+        else
+          let p = i - 1 in
+          entangle (i + 1) (quote q capturing (p, i) { CNOT p i (unquote q (acc)) })
+    in
+    quote q { fn (r : Qubits) -> unquote q (entangle 1 (rotations 0 (quote q { r }))) }
+  }
+in
+let target = [true; true; false; true; false; false] in
+let n = array_length target in
+let zeros = array_new n false in
+let evaluate = fn (theta : Array Bool) ->
+  let circuit = ansatz theta in
+  run {
+    init reg = zeros;
+    reg2 = splice circuit reg;
+    meas m = reg2;
+    m
+  }
+in
+let agree = fn (i : Int) -> fn (m : Array Bool) ->
+  if array_get i m then array_get i target else not (array_get i target)
+in
+let cost = fn (m : Array Bool) ->
+  let rec go : Int -> Int -> Int = fn (i : Int) -> fn (c : Int) ->
+    if i = n then c
+    else go (i + 1) (if agree i m then c else c + 1)
+  in go 0 0
+in
+let update = fn (theta : Array Bool) -> fn (m : Array Bool) ->
+  (* flip the parameter of the first qubit whose outcome is wrong *)
+  let rec go : Int -> Array Bool = fn (i : Int) ->
+    if i = n then theta
+    else if agree i m then go (i + 1)
+    else array_set i (not (array_get i theta)) theta
+  in go 0
+in
+let rec optimise : Array Bool -> Int -> (Array Bool * Int * Int) =
+  fn (theta : Array Bool) -> fn (step : Int) ->
+    let m = evaluate theta in
+    let c = cost m in
+    if c = 0 || step = 20 then (theta, c, step)
+    else optimise (update theta m) (step + 1)
+in
+optimise zeros 1

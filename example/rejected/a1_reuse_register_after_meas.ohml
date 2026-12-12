@@ -1,0 +1,11 @@
+(* Feed-forward on a register after its measurement. Rejected: after [meas]
+   the stage is Classical, where a gate is not a constant ((Const) requires a
+   Quantum stage); a register does not persist across the measurement either. *)
+run {
+  init q = [false; false];
+  q1 = H 0 q;
+  meas m = q1;
+  q2 = (if array_get 0 m then X 1 q1 else q1);
+  meas m2 = q2;
+  m2
+}

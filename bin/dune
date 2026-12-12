@@ -1,0 +1,4 @@
+(executable
+ (public_name ohml)
+ (name main)
+ (libraries ohml base stdio linenoise xdg cmdliner logs))

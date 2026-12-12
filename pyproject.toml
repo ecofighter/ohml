@@ -1,0 +1,9 @@
+[tool.poetry]
+name = "ohml"
+version = "0.0.1-dev"
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.13"
+qiskit = {extras = ["qasm3-import"], version = "^2.3.0"}
+qiskit-aer = "^0.17.2"

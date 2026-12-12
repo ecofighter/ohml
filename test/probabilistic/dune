@@ -1,0 +1,32 @@
+; Probabilistic tests - run with: dune exec test/probabilistic/run.exe
+; Quantum measurement tests and QCheck property-based tests
+
+(library
+ (name probabilistic_tests)
+ (modules
+  test_measurement
+  test_properties
+  test_staged
+  test_gallery_distributions)
+ (libraries
+  ohml
+  test_lib
+  test_property_utils
+  alcotest
+  qcheck
+  qcheck-alcotest
+  lacaml))
+
+(test
+ (name run)
+ (modules run)
+ (deps
+  (source_tree ../../example/gallery))
+ (libraries
+  ohml
+  test_lib
+  test_property_utils
+  alcotest
+  qcheck
+  qcheck-alcotest
+  probabilistic_tests))

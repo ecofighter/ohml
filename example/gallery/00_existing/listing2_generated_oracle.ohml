@@ -1,0 +1,55 @@
+(* Listing 2 (search.ohml) with its hand-unrolled oracle replaced by a
+   generator, in the new-rules form (region prefix hoisted).
+   The original [gen_oracle] is an if-chain of four literal circuits for
+   len = 1..4; here one recursive transformer builds the same Toffoli ladder
+   (compute the AND into ancillae, flip the target, uncompute) for any len, so
+   the search works on arrays of any length. For len <= 4 the generated gate
+   sequence is the original one up to the order of the two Toffoli controls. *)
+let gen_oracle = fn (len : Int) ->
+  gen q@Quantum {
+    let x = fn (i : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (i) { X i (unquote q (acc)) } in
+    let toffoli = fn (a : Int) -> fn (b : Int) -> fn (t : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (a, b, t) { Toffoli a b t (unquote q (acc)) } in
+    let rec x_inputs : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = len then acc else x_inputs (i + 1) (x i acc)
+    in
+    let rec and_into_target : Int -> Int -> Code q Qubits -> Code q Qubits =
+      fn (j : Int) -> fn (c : Int) -> fn (acc : Code q Qubits) ->
+        if j = len - 1 then toffoli c j len acc
+        else
+          let a = len + j in
+          toffoli c j a (and_into_target (j + 1) a (toffoli c j a acc))
+    in
+    quote q { fn (qreg : Qubits) ->
+      unquote q (
+        if len = 1 then quote q { CNOT 0 1 qreg }
+        else x len (x_inputs 0 (and_into_target 1 0 (x_inputs 0 (quote q { qreg }))))) }
+  }
+in
+let check = fn (arr : Array Bool) ->
+  let len = array_length arr in
+  let ancillae = array_new (if len <= 2 then 0 else len - 2) false in
+  let oracle = gen_oracle len in
+  let extended = array_merge (array_merge arr [false]) ancillae in
+  region {
+    init q = extended;
+    meas result = (oracle @[]) q;
+    bit = array_get len result;
+    bit
+  }
+in
+let search = fn (arr : Array Bool) ->
+  let rec go =
+    fn ((idx, arr_) : Int * Array Bool) ->
+      let len = array_length arr_ in
+      if len = 1 then idx
+      else
+        let (first, second) = array_split (len / 2) arr_ in
+        if run (check first) then go (idx, first)
+        else go (idx + array_length first, second)
+  in
+  go (0, arr)
+in
+search (array_set 7 true (array_new 10 false))

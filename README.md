@@ -1,0 +1,69 @@
+# OHML
+
+A prototype interpreter for a multi-modal staged language for
+quantum-classical hybrid programs. The type system is a two-family
+(classical/quantum) extension of Tsukada & Igarashi's environment-classifier
+calculus with direction-sensitive cross-stage persistence. A program is
+type-checked and elaborated, then executed by staged evaluation: a quote is
+built into a term when it is reached, the quantum part of a region applies its
+gates to a register that accumulates a flat gate sequence, and the sequence is
+sent to a quantum backend at each measurement.
+
+There are two engines. `eval` is the reference evaluator, written rule by rule
+from the operational semantics; the register VM is the default and is tested
+for agreement with `eval`.
+
+Comments in the source cite design notes under `docs/`; those notes are not part of this distribution.
+
+## Requirements
+
+- OCaml 5.4.1, dune >= 3.20 (opam dependencies include lacaml)
+- Optional, for the OpenQASM backend: Python with Qiskit Aer 0.17.2
+
+Install the dependencies with opam, or enter the Nix development shell, which
+provides all of them:
+
+```sh
+opam install . --deps-only --with-test    # opam
+nix develop                               # or Nix
+```
+
+## Build and test
+
+```sh
+dune build
+dune runtest                            # all three test suites
+dune exec test/unit/run_unit_tests.exe  # unit tests only
+dune exec test/integration/run.exe      # integration tests only
+dune exec test/probabilistic/run.exe    # probabilistic tests only
+```
+
+The probabilistic suite compares the two engines on 300 generated staged
+programs (final value, circuits sent to the backend, kind of failure). A larger
+comparison from a chosen seed and size runs with:
+
+```sh
+OHML_STAGED_SEED=1 OHML_STAGED_N=3000 \
+  dune exec test/probabilistic/run.exe -- test "Staged program generator" 3
+```
+
+## Run
+
+```sh
+dune exec ohml -- run example/quantum_loop.ohml   # default engine (vm)
+dune exec ohml -- run --engine=eval <file>        # reference evaluator
+dune exec ohml -- run --backend=openqasm:aer <file>
+dune exec ohml -- repl                            # REPL; prints elaborated types
+```
+
+`example/quantum_loop.ohml` and `example/search.ohml` are the case studies of
+the accompanying paper, and `example/gallery/` holds further quantum programs
+with their expected results. The programs under `example/rejected/` are
+ill-typed, each rejected statically: `reject1`-`reject5` are the paper's five,
+`reject6` is the original form of `search.ohml`, whose region calls outer
+functions in its prelude, and the rest are programs that break one typing rule
+each, named in the comment at the top of the file.
+
+## License
+
+MIT

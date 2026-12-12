@@ -1,0 +1,17 @@
+(include_subdirs qualified)
+
+(library
+ (name ohml)
+ (public_name ohml)
+ (libraries base stdio lacaml menhirLib unix logs logs.fmt fmt fmt.tty)
+ (preprocess
+  (pps ppx_base)))
+
+(ocamllex lexer)
+
+(menhir
+ (modules parser)
+ (flags --table))
+
+(documentation
+ (package ohml))

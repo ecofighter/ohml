@@ -1,0 +1,4 @@
+(executable
+ (name vm_bench)
+ (modules vm_bench)
+ (libraries ohml base stdio unix))

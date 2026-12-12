@@ -1,0 +1,28 @@
+(* The QFT skeleton with its loops written as recursive functions over the
+   register in the region's quantum part. Rejected: a Quantum stage admits no
+   let rec, if or operator ((LetRec), (If), (Op) require a Classical stage);
+   the comparison [m = n] is reported. The accepted form is
+   example/gallery/02_qft/qft.ohml. *)
+let input = [true; false; false; true; true] in
+let n = array_length input in
+run {
+  init reg = input;
+  reg3 = (
+    let crot = fn (k : Int) -> fn (c : Int) -> fn (t : Int) -> fn (r : Qubits) -> r in
+    let rec rotations : Int -> Int -> Qubits -> Qubits =
+      fn (j : Int) -> fn (m : Int) -> fn (r : Qubits) ->
+        if m = n then r else rotations j (m + 1) (crot (m - j + 1) m j r)
+    in
+    let rec columns : Int -> Qubits -> Qubits =
+      fn (j : Int) -> fn (r : Qubits) ->
+        if j = n then r else columns (j + 1) (rotations j (j + 1) (H j r))
+    in
+    let rec reversal : Int -> Qubits -> Qubits =
+      fn (i : Int) -> fn (r : Qubits) ->
+        if i >= n - 1 - i then r else reversal (i + 1) (SWAP i (n - 1 - i) r)
+    in
+    let qft = fn (r : Qubits) -> reversal 0 (columns 0 r) in
+    qft (qft reg));
+  meas m = reg3;
+  m
+}

@@ -1,0 +1,66 @@
+(* Distributed-execution-flavoured example, new-rules form: a chain of quantum
+   segments connected by classical control. A coordinator sums a list of
+   numbers with one quantum segment per addend: every segment is a closed task
+   (a [region] value, forall c@Classical. Code c ...) that could be shipped to
+   a different quantum node. The ripple-carry circuit is generated once and
+   reused by every task; each task's input register is computed classically
+   from the previous task's measurement. After each segment the coordinator
+   decides classically whether to continue (stop on overflow).
+   Returns (sum, segments executed, overflowed). *)
+let adder = fn (n : Int) ->
+  gen q@Quantum {
+    let cnot = fn (c : Int) -> fn (t : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (c, t) { CNOT c t (unquote q (acc)) } in
+    let maj = fn (x : Int) -> fn (y : Int) -> fn (z : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (x, y, z) { Toffoli x y z (CNOT z x (CNOT z y (unquote q (acc)))) } in
+    let uma = fn (x : Int) -> fn (y : Int) -> fn (z : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (x, y, z) { CNOT x y (CNOT z x (Toffoli x y z (unquote q (acc)))) } in
+    let rec ripple : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = n then cnot (2 * n) (2 * n + 1) acc
+        else
+          let c = 2 * i in
+          let b = 2 * i + 1 in
+          let a = 2 * i + 2 in
+          uma c b a (ripple (i + 1) (maj c b a acc))
+    in
+    quote q { fn (r : Qubits) -> unquote q (ripple 0 (quote q { r })) }
+  }
+in
+let n = 4 in
+let encode = fn (a : Int) -> fn (b : Int) ->
+  let rec go : Int -> Int -> Int -> Array Bool -> Array Bool =
+    fn (i : Int) -> fn (x : Int) -> fn (y : Int) -> fn (bits : Array Bool) ->
+      if i = n then bits
+      else go (i + 1) (x / 2) (y / 2)
+             (array_set (2 * i + 2) (x % 2 = 1) (array_set (2 * i + 1) (y % 2 = 1) bits))
+  in go 0 a b (array_new (2 * n + 2) false)
+in
+let decode = fn (m : Array Bool) ->
+  let rec go : Int -> Int -> Int -> Int =
+    fn (i : Int) -> fn (weight : Int) -> fn (sum : Int) ->
+      if i = n then sum
+      else go (i + 1) (2 * weight) (if array_get (2 * i + 1) m then sum + weight else sum)
+  in go 0 1 0
+in
+let circuit = adder n in
+(* A task is data: the shared circuit plus this segment's input register. *)
+let task = fn (acc : Int) -> fn (x : Int) ->
+  let input = encode x acc in
+  region {
+    init reg = input;
+    reg2 = splice circuit reg;
+    meas m = reg2;
+    m
+  }
+in
+let addends = [3; 4; 2; 5; 9; 1] in
+let rec coordinate : Int -> Int -> (Int * Int * Bool) =
+  fn (k : Int) -> fn (acc : Int) ->
+    if k = array_length addends then (acc, k, false)
+    else
+      let m = run (task acc (array_get k addends)) in
+      if array_get (2 * n + 1) m then (decode m, k + 1, true)
+      else coordinate (k + 1) (decode m)
+in
+coordinate 0 0

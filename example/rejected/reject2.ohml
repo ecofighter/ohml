@@ -1,0 +1,3 @@
+let code = gen c@Classical { quote c { 42 } }
+in run { init q = [false] capturing (code);
+  q1 = X 0 q; meas m = q1; m }

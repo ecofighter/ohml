@@ -1,0 +1,11 @@
+(library
+ (name test_lib)
+ (modules helpers fixtures testables code_alpha engines)
+ (libraries ohml base alcotest)
+ (enabled_if %{lib-available:alcotest}))
+
+(library
+ (name test_property_utils)
+ (modules generators staged_ir staged_gen)
+ (libraries ohml base qcheck test_lib)
+ (enabled_if %{lib-available:qcheck}))

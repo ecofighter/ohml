@@ -1,0 +1,17 @@
+(* A generator-returning function called after a measurement to build the next
+   segment's circuit. Rejected: [prep] is a function, which persists into no
+   other stage (Def. 3), so its use after the measurement is a cross-stage
+   reference ((Var)). The accepted form, with the generator as closed classical
+   code, is example/gallery/09_distributed/distributed_adaptive.ohml. *)
+let prep = fn (b : Bool) ->
+  if b then gen q@Quantum { quote q { fn (r : Qubits) -> X 0 r } }
+  else gen q@Quantum { quote q { fn (r : Qubits) -> r } } in
+run {
+  init reg = [true];
+  meas m1 = reg;
+  c = prep (array_get 0 m1);
+  init reg2 = [false];
+  reg3 = splice c reg2;
+  meas m2 = reg3;
+  m2
+}

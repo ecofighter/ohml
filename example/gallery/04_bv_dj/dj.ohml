@@ -1,0 +1,53 @@
+(* Deutsch-Jozsa, with the oracle as a black box.
+   [make_oracle] builds a closed circuit for f(x) = s.x + b from classical data
+   (constant iff s = 0). [deutsch_jozsa] knows nothing about f: it receives the
+   closed oracle circuit, renames it to its own classifier with @[q], and
+   splices it between the Hadamard layers. The measured query register is all
+   zero iff f is constant. *)
+let make_oracle = fn (s : Array Bool) -> fn (b : Bool) ->
+  let n = array_length s in
+  gen o@Quantum {
+    let bit = fn (i : Int) -> fn (acc : Code o Qubits) ->
+      if array_get i s
+      then quote o capturing (i, n) { CNOT i n (unquote o (acc)) }
+      else acc in
+    let rec bits : Int -> Code o Qubits -> Code o Qubits =
+      fn (i : Int) -> fn (acc : Code o Qubits) ->
+        if i = n then acc else bits (i + 1) (bit i acc)
+    in
+    let offset = fn (acc : Code o Qubits) ->
+      if b then quote o capturing (n) { X n (unquote o (acc)) } else acc in
+    quote o { fn (r : Qubits) -> unquote o (offset (bits 0 (quote o { r }))) }
+  }
+in
+let deutsch_jozsa = fn (n : Int) -> fn (oracle : forall a@Quantum. Code a (Qubits -> Qubits)) ->
+  gen q@Quantum {
+    let rec h_upto : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i < 0 then acc else h_upto (i - 1) (quote q capturing (i) { H i (unquote q (acc)) })
+    in
+    let query = fn (acc : Code q Qubits) ->
+      quote q { (unquote q (oracle @[q])) (unquote q (acc)) } in
+    quote q { fn (r : Qubits) ->
+      unquote q (h_upto (n - 1) (query (h_upto n (quote q { r })))) }
+  }
+in
+let is_constant = fn (n : Int) -> fn (oracle : forall a@Quantum. Code a (Qubits -> Qubits)) ->
+  let circuit = deutsch_jozsa n oracle in
+  let input = array_merge (array_new n false) [true] in
+  let m = run {
+    init reg = input;
+    reg2 = splice circuit reg;
+    meas m = reg2;
+    m
+  } in
+  let rec all_zero : Int -> Bool = fn (i : Int) ->
+    if i = n then true else if array_get i m then false else all_zero (i + 1)
+  in
+  all_zero 0
+in
+let n = 4 in
+( is_constant n (make_oracle (array_new n false) false),
+  is_constant n (make_oracle (array_new n false) true),
+  is_constant n (make_oracle [true; false; true; true] false),
+  is_constant n (make_oracle [false; false; false; true] true) )

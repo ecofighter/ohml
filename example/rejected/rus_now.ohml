@@ -1,0 +1,16 @@
+(* Repeat-until-success with the retry written inside the region, after the
+   measurement. Rejected for this reason only: [rus] is a function, which
+   persists into no other stage (Def. 3), so the region does not capture it and
+   its use after the measurement is a cross-stage reference ((Var)). The
+   accepted form, with the recursion outside [run], is
+   example/gallery/07_rus/rus.ohml. *)
+let rec rus : Int -> (Int * Array Bool) = fn (n : Int) ->
+  run {
+    init reg = [false; false; false];
+    reg2 = Toffoli 0 1 2 (H 1 (H 0 reg));
+    meas m = reg2;
+    result = (if array_get 2 m then (n, (array_split 2 m).0) else rus (n + 1));
+    result
+  }
+in
+rus 1

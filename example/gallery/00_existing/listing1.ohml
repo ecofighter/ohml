@@ -1,0 +1,19 @@
+let make_circuit = fn (len : Int) ->
+  gen q@Quantum {
+    let rec build : Int -> Code q Qubits -> Code q Qubits =
+      fn (idx : Int) -> fn (qc : Code q Qubits) ->
+        if idx = len then qc
+        else if idx % 2 = 1 then build (idx+1) (quote q capturing (idx) { X idx (unquote q (qc)) })
+        else build (idx+1) qc
+    in
+    quote q { fn (qreg : Qubits) -> unquote q (build 0 (quote q { qreg })) }
+  }
+in
+let arr = array_new 10 true in
+let circuit = make_circuit (array_length arr) in
+run {
+  init reg = arr;
+  reg2 = splice circuit reg;
+  meas m = reg2;
+  m
+}

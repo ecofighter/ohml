@@ -1,0 +1,19 @@
+(* Repeat-until-success, new-rules form. One attempt = one region: prepare
+   |++0>, compute AND into the flag qubit with a Toffoli, measure. The attempt
+   succeeds when the flag is 1 (probability 1/4), and then the data qubits are
+   post-selected onto |11>. Since a measurement ends the quantum segment, the
+   retry loop is classical: [run] returns a ground value and the recursion
+   lives outside the region. Returns (number of attempts, data bits). *)
+let attempt_circuit =
+  gen q@Quantum { quote q { fn (r : Qubits) -> Toffoli 0 1 2 (H 1 (H 0 r)) } } in
+let attempt = region {
+  init reg = [false; false; false];
+  reg2 = splice attempt_circuit reg;
+  meas m = reg2;
+  m
+} in
+let rec rus : Int -> (Int * Array Bool) = fn (n : Int) ->
+  let m = run attempt in
+  if array_get 2 m then (n, (array_split 2 m).0) else rus (n + 1)
+in
+rus 1

@@ -1,0 +1,42 @@
+(* The ripple-carry adder with MAJ/UMA and the ripple as functions in the
+   region. Rejected: the region's first statement calls the outer function
+   [encode], and a function persists into no other stage (Def. 3), so the
+   region does not capture it and the use is a cross-stage reference ((Var));
+   the quantum part also breaks (LetRec), (If) and (Op), and [decode] is called
+   after the measurement. The accepted form is
+   example/gallery/05_adder/adder.ohml. *)
+let encode = fn (n : Int) -> fn (a : Int) -> fn (b : Int) ->
+  let rec go : Int -> Int -> Int -> Array Bool -> Array Bool =
+    fn (i : Int) -> fn (x : Int) -> fn (y : Int) -> fn (bits : Array Bool) ->
+      if i = n then bits
+      else go (i + 1) (x / 2) (y / 2)
+             (array_set (2 * i + 2) (x % 2 = 1) (array_set (2 * i + 1) (y % 2 = 1) bits))
+  in go 0 a b (array_new (2 * n + 2) false)
+in
+let decode = fn (n : Int) -> fn (m : Array Bool) ->
+  let rec go : Int -> Int -> Int -> Int =
+    fn (i : Int) -> fn (weight : Int) -> fn (sum : Int) ->
+      if i = n then (if array_get (2 * n + 1) m then sum + weight else sum)
+      else go (i + 1) (2 * weight) (if array_get (2 * i + 1) m then sum + weight else sum)
+  in go 0 1 0
+in
+let n = 4 in
+run {
+  input = encode n 11 6;
+  init reg = input;
+  reg2 = (
+    let maj = fn (x : Int) -> fn (y : Int) -> fn (z : Int) -> fn (r : Qubits) ->
+      Toffoli x y z (CNOT z x (CNOT z y r)) in
+    let uma = fn (x : Int) -> fn (y : Int) -> fn (z : Int) -> fn (r : Qubits) ->
+      CNOT x y (CNOT z x (Toffoli x y z r)) in
+    let rec ripple : Int -> Qubits -> Qubits =
+      fn (i : Int) -> fn (r : Qubits) ->
+        if i = n then CNOT (2 * n) (2 * n + 1) r
+        else uma (2 * i) (2 * i + 1) (2 * i + 2)
+               (ripple (i + 1) (maj (2 * i) (2 * i + 1) (2 * i + 2) r))
+    in
+    ripple 0 reg);
+  meas m = reg2;
+  sum = decode n m;
+  sum
+}

@@ -1,0 +1,43 @@
+(* The distance-5 repetition code with the encoder and syndrome extraction as
+   recursive functions in the region. Rejected: [reg1 = (if plus then H 0 reg
+   else reg)] is an if at a Quantum stage ((If) requires a Classical stage),
+   which is reported; the outer function [correct] is also used after the
+   measurement. The accepted form is
+   example/gallery/06_repetition/repetition.ohml. *)
+let locate = fn (d : Int) -> fn (m : Array Bool) ->
+  let rec go : Int -> Int = fn (j : Int) ->
+    if j = d then -1
+    else
+      let left = if j = 0 then true else array_get (d + j - 1) m in
+      let right = if j = d - 1 then true else array_get (d + j) m in
+      if left && right then j else go (j + 1)
+  in go 0
+in
+let correct = fn (d : Int) -> fn (m : Array Bool) ->
+  let pos = locate d m in
+  let data = (array_split d m).0 in
+  if pos < 0 then (pos, data)
+  else (pos, array_set pos (not (array_get pos data)) data)
+in
+let d = 5 in
+let trial = fn (logical : Bool) -> fn (plus : Bool) -> fn (error_at : Int) ->
+  run {
+    input = array_set 0 logical (array_new (2 * d - 1) false);
+    init reg = input;
+    reg1 = (if plus then H 0 reg else reg);
+    reg2 = (let rec encode : Int -> Qubits -> Qubits =
+              fn (i : Int) -> fn (r : Qubits) ->
+                if i = d then r else encode (i + 1) (CNOT 0 i r)
+            in encode 1 reg1);
+    reg3 = (if error_at < 0 then reg2 else X error_at reg2);
+    reg4 = (let rec syndrome : Int -> Qubits -> Qubits =
+              fn (i : Int) -> fn (r : Qubits) ->
+                if i = d - 1 then r
+                else syndrome (i + 1) (CNOT (i + 1) (d + i) (CNOT i (d + i) r))
+            in syndrome 0 reg3);
+    meas m = reg4;
+    result = correct d m;
+    result
+  }
+in
+(trial true false 3, trial false false 0, trial true false (-1), trial false true 4)

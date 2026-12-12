@@ -1,0 +1,8 @@
+(* The way to share a transformer between generators: make the transformer
+   itself classifier-polymorphic and rename it with @[q] where it is used. *)
+let x_gate = gen a@Quantum { fn (i : Int) -> fn (acc : Code a Qubits) ->
+  quote a capturing (i) { X i (unquote a (acc)) } } in
+let circuit = gen q@Quantum {
+  let x = x_gate @[q] in
+  quote q { fn (r : Qubits) -> unquote q (x 0 (x 2 (quote q { r }))) } } in
+run { init reg = [false; false; false]; reg2 = splice circuit reg; meas m = reg2; m }

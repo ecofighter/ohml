@@ -1,0 +1,58 @@
+(* Distance-d repetition code, with the decoder shipped as code.
+   Under the new rules a closure cannot be used after a measurement inside a
+   region (functions do not cross stage boundaries), so a decoder that has to
+   run inside the region, right after [meas], is written as
+   closed classical code (forall c@Classical. Code c (Array Bool -> ...)) and
+   opened with @[] at the post-measurement stage. The region is then a
+   self-contained task: circuit + its own classical post-processing. *)
+let memory = fn (d : Int) -> fn (error_at : Int) ->
+  gen q@Quantum {
+    let cnot = fn (c : Int) -> fn (t : Int) -> fn (acc : Code q Qubits) ->
+      quote q capturing (c, t) { CNOT c t (unquote q (acc)) } in
+    let rec encode : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = d then acc else encode (i + 1) (cnot 0 i acc)
+    in
+    let noise = fn (acc : Code q Qubits) ->
+      if error_at < 0 then acc
+      else quote q capturing (error_at) { X error_at (unquote q (acc)) } in
+    let rec syndrome : Int -> Code q Qubits -> Code q Qubits =
+      fn (i : Int) -> fn (acc : Code q Qubits) ->
+        if i = d - 1 then acc
+        else
+          let anc = d + i in
+          let next = i + 1 in
+          syndrome next (cnot next anc (cnot i anc acc))
+    in
+    quote q { fn (r : Qubits) -> unquote q (syndrome 0 (noise (encode 1 (quote q { r })))) }
+  }
+in
+let decoder = fn (d : Int) ->
+  gen c@Classical {
+    quote c capturing (d) { fn (m : Array Bool) ->
+      let rec go : Int -> Int = fn (j : Int) ->
+        if j = d then -1
+        else
+          let left = if j = 0 then true else array_get (d + j - 1) m in
+          let right = if j = d - 1 then true else array_get (d + j) m in
+          if left && right then j else go (j + 1)
+      in
+      let pos = go 0 in
+      let data = (array_split d m).0 in
+      if pos < 0 then data else array_set pos (not (array_get pos data)) data }
+  }
+in
+let d = 5 in
+let task = fn (logical : Bool) -> fn (error_at : Int) ->
+  let circuit = memory d error_at in
+  let decode = decoder d in
+  let input = array_set 0 logical (array_new (2 * d - 1) false) in
+  region {
+    init reg = input;
+    reg2 = splice circuit reg;
+    meas m = reg2;
+    corrected = (decode @[]) m;
+    corrected
+  }
+in
+(run (task true 3), run (task false 0), run (task true (-1)))
