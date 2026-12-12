@@ -46,18 +46,27 @@
             ocamlformat
             odoc
           ];
-          pythonPackages =
-            with pkgs;
-            [
-              poetry
-              python3
-            ]
-            ++ pkgs.lib.optionals stdenv.isLinux (
-              with pkgs.python3Packages;
-              [
-                numpy
-              ]
-            );
+          # nixpkgs marks qiskit-aer broken on Darwin: its build does not find
+          # omp.h there. With OpenMP among the build inputs it builds and its
+          # tests pass.
+          qiskitAer =
+            ps:
+            if pkgs.stdenv.isDarwin then
+              ps.qiskit-aer.overridePythonAttrs (old: {
+                buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.llvmPackages.openmp ];
+                meta = old.meta // {
+                  broken = false;
+                };
+              })
+            else
+              ps.qiskit-aer;
+          # What the openqasm:aer backend imports from the `python3` on PATH.
+          pythonPackages = [
+            (pkgs.python3.withPackages (ps: [
+              ps.qiskit
+              (qiskitAer ps)
+            ]))
+          ];
         in
         {
           packages = rec {

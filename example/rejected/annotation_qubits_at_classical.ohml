@@ -1,0 +1,4 @@
+(* Qubits in a type annotation at a Classical stage. Rejected: a written type
+   must be well formed at the stage at which it stands, and Qubits needs a
+   Quantum stage. *)
+fn (f : Int -> Qubits) -> X 0 (f 1)

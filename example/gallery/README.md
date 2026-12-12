@@ -15,7 +15,7 @@ OpenQASM ログから採った)。
 | ファイル | 内容 | 結果 (eval = vm) | backend に届く回路 |
 |---|---|---|---|
 | `00_existing/listing1` | 奇数番目に X (`example/quantum_loop.ohml` と同じ) | `[T;F;T;F;T;F;T;F;T;F]` | 10 qubit, 5 gate |
-| `00_existing/listing2` | 元の Listing 2 (`example/rejected/reject6.ohml`。region の前置部で外の関数を呼ぶので拒否される) の古典の前置部を region の外へ出した形。`example/search.ohml` と同じ内容 | `3` | 3 回路: 7q/14g, 3q/6g, 2q/1g |
+| `00_existing/listing2` | 元の Listing 2 (`example/rejected/search_region_prelude.ohml`。region の前置部で外の関数を呼ぶので拒否される) の古典の前置部を region の外へ出した形。`example/search.ohml` と同じ内容 | `3` | 3 回路: 7q/14g, 3q/6g, 2q/1g |
 | `00_existing/listing2_generated_oracle` | 同じ探索で、oracle を 1 つの再帰で任意長に生成 | `7` | 3 回路: 9q/18g, 3q/6g, 2q/1g |
 | `01_ghz/ghz` | GHZ 状態の準備 (n=5) | 全 `false` か全 `true` | 5q/5g |
 | `02_qft/qft` | QFT のループ構造の骨格 (n=5、2 回適用) | 入力と同じ `[T;F;F;T;T]` | 5q/14g |

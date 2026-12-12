@@ -1,1 +1,2 @@
-fn (f : Int -> Qubits) -> X 0 (f 1)
+run { init q = [false]; meas m = q;
+  q1 = X 0 q; m }

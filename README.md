@@ -21,7 +21,8 @@ Comments in the source cite design notes under `docs/`; those notes are not part
 - Optional, for the OpenQASM backend: Python with Qiskit Aer 0.17.2
 
 Install the dependencies with opam, or enter the Nix development shell, which
-provides all of them:
+provides all of them, Qiskit and Qiskit Aer included. Without Nix,
+`poetry install` installs the two Python packages from `pyproject.toml`:
 
 ```sh
 opam install . --deps-only --with-test    # opam
@@ -59,10 +60,11 @@ dune exec ohml -- repl                            # REPL; prints elaborated type
 `example/quantum_loop.ohml` and `example/search.ohml` are the case studies of
 the accompanying paper, and `example/gallery/` holds further quantum programs
 with their expected results. The programs under `example/rejected/` are
-ill-typed, each rejected statically: `reject1`-`reject5` are the paper's five,
-`reject6` is the original form of `search.ohml`, whose region calls outer
-functions in its prelude, and the rest are programs that break one typing rule
-each, named in the comment at the top of the file.
+ill-typed, each rejected statically: `reject1`-`reject7` are the paper's seven,
+in the paper's order, `search_region_prelude` is the original form of
+`search.ohml`, whose region calls outer functions in its prelude, and the rest
+are programs that break one typing rule each, named in the comment at the top
+of the file.
 
 ## License
 

@@ -184,18 +184,19 @@ let deterministic_fixtures_tests =
         }|};
   ]
 
-(** --- example/rejected/reject6.ohml: a type error ---
+(** --- example/rejected/search_region_prelude.ohml: a type error ---
 
     The original form of the search program: the region's prelude calls the
     outer functions [make_ancillae] and [gen_oracle]. A function persists into
     neither world, so the region's inferred capture set leaves them out and
     their use inside the region is a cross-stage reference. [search.ohml]
     computes the same prelude in [let]s before the region. *)
-let test_reject6_ohml () =
-  let src = read_example_file "rejected/reject6.ohml" in
+let test_search_region_prelude_ohml () =
+  let src = read_example_file "rejected/search_region_prelude.ohml" in
   match parse_and_elaborate src with
   | _ ->
-      Alcotest.fail "reject6.ohml: expected a type error, but it was accepted"
+      Alcotest.fail
+        "search_region_prelude.ohml: expected a type error, but it was accepted"
   | exception Ohml.Typing.Error.Type_error e ->
       let msg = Ohml.Typing.Error.to_string e in
       if
@@ -205,14 +206,14 @@ let test_reject6_ohml () =
                "Variable make_ancillae bound at stage [] cannot be used at \
                 stage ["
           && String.is_suffix msg ~suffix:"(cross-stage reference)")
-      then Alcotest.failf "reject6.ohml: wrong type error: %s" msg
+      then Alcotest.failf "search_region_prelude.ohml: wrong type error: %s" msg
 
 let example_file_tests =
   [
     Alcotest.test_case
-      "rejected/reject6.ohml: an outer function in a region's prelude is a \
-       type error"
-      `Quick test_reject6_ohml;
+      "rejected/search_region_prelude.ohml: an outer function in a region's \
+       prelude is a type error"
+      `Quick test_search_region_prelude_ohml;
     Alcotest.test_case "search.ohml: engine yields 3 (independently derived)"
       `Slow test_search_ohml;
     Alcotest.test_case

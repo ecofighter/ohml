@@ -142,16 +142,33 @@ let reject_n_tests =
     rejected "reject3.ohml"
       ~parts:
         [
-          "Type annotation Int -> Qubits is not well-formed at stage []: \
-           Qubits needs a Quantum stage";
+          "Gate applications only allowed in Quantum world, currently in \
+           Classical world";
         ]
-      ~description:"Qubits in an annotation at a Classical stage";
+      ~description:"a gate after the measurement";
     rejected "reject4.ohml"
       ~parts:[ "the quote layer ∀q@Q cannot be opened in Classical world" ]
       ~description:"run on a quantum quote layer";
     rejected "reject5.ohml"
       ~parts:(not_at_quantum "Array operations")
       ~description:"an array literal at a Quantum stage";
+    rejected "reject6.ohml"
+      ~parts:(not_at_quantum "Conditionals (if)")
+      ~description:"a conditional at a Quantum stage";
+    rejected "reject7.ohml"
+      ~parts:(cross_stage "f" ~worlds:[ "@C" ])
+      ~description:"a function used in a region";
+  ]
+
+let other_tests =
+  [
+    rejected "annotation_qubits_at_classical.ohml"
+      ~parts:
+        [
+          "Type annotation Int -> Qubits is not well-formed at stage []: \
+           Qubits needs a Quantum stage";
+        ]
+      ~description:"Qubits in an annotation at a Classical stage";
   ]
 
 (** The accepted half of the limits: deferred measurement written as one
@@ -196,6 +213,7 @@ let suites =
   [
     ("Paired rejections: today's style", now_style_tests);
     ("Paired rejections: limits", limits_tests);
-    ("Paired rejections: example/rejected/reject1-5", reject_n_tests);
+    ("Paired rejections: example/rejected/reject1-7", reject_n_tests);
+    ("Paired rejections: other rules", other_tests);
     ("Paired rejections: accepted counterpart", accepted_tests);
   ]
