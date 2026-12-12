@@ -46,26 +46,13 @@
             ocamlformat
             odoc
           ];
-          # nixpkgs marks qiskit-aer broken on Darwin: its build does not find
-          # omp.h there. With OpenMP among the build inputs it builds and its
-          # tests pass.
-          qiskitAer =
-            ps:
-            if pkgs.stdenv.isDarwin then
-              ps.qiskit-aer.overridePythonAttrs (old: {
-                buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.llvmPackages.openmp ];
-                meta = old.meta // {
-                  broken = false;
-                };
-              })
-            else
-              ps.qiskit-aer;
-          # What the openqasm:aer backend imports from the `python3` on PATH.
-          pythonPackages = [
-            (pkgs.python3.withPackages (ps: [
-              ps.qiskit
-              (qiskitAer ps)
-            ]))
+          # The openqasm:aer backend runs the `python3` on PATH. Qiskit and
+          # Qiskit Aer come from PyPI wheels in a project-local .venv that uv
+          # builds from uv.lock, not from nixpkgs, whose qiskit-aer is marked
+          # broken on Darwin.
+          pythonTools = [
+            pkgs.python3
+            pkgs.uv
           ];
         in
         {
@@ -77,7 +64,7 @@
 
               nativeBuildInputs = buildApps;
               buildInputs = ocamlLibs ++ ppxLibs;
-              checkInputs = testLibs ++ pythonPackages;
+              checkInputs = testLibs ++ [ pkgs.python3 ];
               doCheck = true;
             };
             default = ohml;
@@ -85,11 +72,22 @@
 
           devShells = {
             default = pkgs.mkShell {
-              packages = [ pkgs.opam ] ++ devApps;
+              packages = [ pkgs.opam ] ++ devApps ++ pythonTools;
               nativeBuildInputs = buildApps;
               buildInputs = ocamlLibs ++ ppxLibs;
-              checkInputs = testLibs ++ pythonPackages;
+              checkInputs = testLibs;
               doCheck = true;
+              # uv must build the venv on the shell's interpreter, never on one
+              # it downloads.
+              UV_PYTHON = "${pkgs.python3}/bin/python3";
+              UV_PYTHON_DOWNLOADS = "never";
+              shellHook = ''
+                if [ -f uv.lock ]; then
+                  uv sync --frozen --quiet
+                  export VIRTUAL_ENV="$PWD/.venv"
+                  export PATH="$VIRTUAL_ENV/bin:$PATH"
+                fi
+              '';
             };
           };
         };

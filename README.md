@@ -21,12 +21,15 @@ Comments in the source cite design notes under `docs/`; those notes are not part
 - Optional, for the OpenQASM backend: Python with Qiskit Aer 0.17.2
 
 Install the dependencies with opam, or enter the Nix development shell, which
-provides all of them, Qiskit and Qiskit Aer included. Without Nix,
-`poetry install` installs the two Python packages from `pyproject.toml`:
+provides all of them. Qiskit and Qiskit Aer are installed by
+[uv](https://docs.astral.sh/uv/) into a local `.venv` from `uv.lock`; the Nix
+shell does this on entry and puts the environment on `PATH`. Without Nix, run
+`uv sync` and activate `.venv`:
 
 ```sh
-opam install . --deps-only --with-test    # opam
-nix develop                               # or Nix
+nix develop                               # Nix: everything
+opam install . --deps-only --with-test    # or opam, and for the Aer backend:
+uv sync && . .venv/bin/activate
 ```
 
 ## Build and test

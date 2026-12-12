@@ -1,6 +1,7 @@
 _build/
 _opam/
 .direnv/
+.venv/
 *.pdf
 .superpowers/
 

@@ -1,9 +1,12 @@
-[tool.poetry]
+[project]
 name = "ohml"
 version = "0.0.1-dev"
-package-mode = false
+description = "Python packages the openqasm:aer backend of OHML imports"
+requires-python = ">=3.13"
+dependencies = [
+    "qiskit>=2.3.0,<3",
+    "qiskit-aer>=0.17.2,<0.18",
+]
 
-[tool.poetry.dependencies]
-python = "^3.13"
-qiskit = {extras = ["qasm3-import"], version = "^2.3.0"}
-qiskit-aer = "^0.17.2"
+[tool.uv]
+package = false
